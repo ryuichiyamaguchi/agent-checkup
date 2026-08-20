@@ -1,6 +1,8 @@
 # agent-checkup
 
-PC の中の AI エージェント CLI をまとめて健康診断する Claude Code スキルです。
+PC の中の AI エージェント CLI をまとめて健康診断するエージェントスキル
+(Anthropic 互換 SKILL.md 形式) です。Claude Code のほか、Codex CLI・OpenCode・
+Grok CLI でも使えます。
 
 Claude Code、Codex CLI、Gemini CLI と使うツールが増えるほど、ホームディレクトリには
 会話ログ・生成画像・設定バックアップ・指示ファイル (`CLAUDE.md` / `AGENTS.md`) が
@@ -38,22 +40,81 @@ Claude Code に「エージェントの健康診断して」と頼むと、次�
 
 インストールされていないものは自動でスキップされます。
 
+## 対応ランタイム (このスキルを動かせるエージェント)
+
+| ランタイム | スキル置き場 | 備考 |
+|---|---|---|
+| Claude Code | `~/.claude/skills/agent-checkup/` | 標準の Agent Skills 形式 |
+| Codex CLI | `~/.codex/skills/agent-checkup/` | Claude 互換の SKILL.md を読みます |
+| OpenCode | `~/.config/opencode/skills/agent-checkup/` | 形式は Anthropic 互換。permission に注意 (後述) |
+| Grok CLI | (追加コピー不要) | `~/.claude/skills/` を自動で読みます |
+
+OpenCode は `~/.claude/skills/` も互換パスとして読むため、Claude Code に
+インストール済みならそれだけでも認識されます (両方に置いても名前で同一視されます)。
+
 ## インストール
 
-このリポジトリの `skills/agent-checkup` を Claude Code のスキル置き場にコピーする
-だけです。
+### install.sh で一括インストール (推奨)
+
+リポジトリ直下の `install.sh` が、インストール済みのランタイムを検出して
+上の表の場所へコピーします。存在しないランタイムはスキップし、既存の
+スキルがあれば `agent-checkup.bak-<日時>` に退避してから上書きします。
 
 ```bash
 git clone https://github.com/ryuichiyamaguchi/agent-checkup.git
-mkdir -p ~/.claude/skills
-cp -r agent-checkup/skills/agent-checkup ~/.claude/skills/
+cd agent-checkup
+bash install.sh
 ```
 
-アンインストールは `rm -rf ~/.claude/skills/agent-checkup` です。
+### 手動コピー
+
+`skills/agent-checkup` を使いたいランタイムのスキル置き場にコピーするだけです。
+
+```bash
+git clone https://github.com/ryuichiyamaguchi/agent-checkup.git
+
+# Claude Code (Grok CLI もここを読みます)
+mkdir -p ~/.claude/skills
+cp -r agent-checkup/skills/agent-checkup ~/.claude/skills/
+
+# Codex CLI
+mkdir -p ~/.codex/skills
+cp -r agent-checkup/skills/agent-checkup ~/.codex/skills/
+
+# OpenCode
+mkdir -p ~/.config/opencode/skills
+cp -r agent-checkup/skills/agent-checkup ~/.config/opencode/skills/
+```
+
+アンインストールは各置き場の `agent-checkup` ディレクトリを削除するだけです
+(例: `rm -rf ~/.claude/skills/agent-checkup`)。
+
+### OpenCode の注意点
+
+- スキルは自動検出されますが、**permission で `skill` が `deny` になっていると
+  使えません**。グローバル設定 (`~/.config/opencode/opencode.json` または
+  `opencode.jsonc`) やエージェント定義の `permission` を確認してください。
+  許可する場合の設定例:
+
+  ```jsonc
+  {
+    "permission": {
+      "skill": {
+        "agent-checkup": "allow"  // すべて許可するなら "*": "allow"
+      }
+    }
+  }
+  ```
+
+  エージェント定義 (`agent.<name>.permission.skill`) 側で `"deny"` にしていると
+  そちらが優先されるので、そのエージェントでは個別に許可が必要です。
+  install.sh は設定ファイルの自動書き換えはしません。
+- 認識されているかは `opencode debug skill` で確認できます。
 
 ## 使い方
 
-Claude Code の会話でこう頼みます。
+使っているエージェント (Claude Code / Codex CLI / OpenCode / Grok CLI) の会話で
+こう頼みます。
 
 ```
 エージェントの健康診断して
